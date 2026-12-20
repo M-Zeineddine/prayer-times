@@ -31,7 +31,7 @@
     <button class="locate" id="locateBtn" aria-label="Use my location">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E4B7A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
     </button>
-    <div class="lang" role="group" aria-label="Language">
+    <div class="lang" role="group" id="langGroup" aria-label="Language">
       <button data-act="lang" data-v="en" id="langEn" aria-label="English">EN</button>
       <button class="ar" data-act="lang" data-v="ar" id="langAr" aria-label="العربية">ع</button>
     </div>
@@ -64,7 +64,7 @@
 
 <div class="sheet" id="sheet">
   <button class="backdrop" id="sheetBackdrop" aria-label="Close"></button>
-  <div class="panel" role="dialog" aria-label="Choose city">
+  <div class="panel" role="dialog" id="sheetPanel" aria-label="Choose city">
     <div class="handle"></div>
     <h2 id="sheetTitle">Choose city</h2>
     <input type="search" class="search" id="citySearch" autocomplete="off" placeholder="Search a city…">

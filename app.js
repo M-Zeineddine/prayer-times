@@ -22,6 +22,7 @@
       names: { imsak: 'الإمساك', fajr: 'الفجر', shourouk: 'الشروق', doher: 'الظهر', '3asr': 'العصر', maghreb: 'المغرب', homra: 'غياب الشفق', '3asha': 'العشاء', midnight: 'منتصف الليل' },
       next: 'التالي', now: 'الآن', today: 'اليوم', prev: 'اليوم السابق', nextDay: 'اليوم التالي', goToday: 'العودة إلى اليوم',
       chooseCity: 'اختر المدينة', searchPlaceholder: 'ابحث عن مدينة...', myLocation: 'موقعي الحالي', locating: 'جارِ تحديد الموقع...',
+      close: 'إغلاق', language: 'اللغة', nextPrayerAria: 'الصلاة التالية', listLabel: 'مواقيت اليوم',
       source: 'المواقيت بحسب مكتب سماحة السيد محمد حسين فضل الله', inWord: 'بعد', h: 'س', m: 'د',
       gregLocale: 'ar-LB-u-nu-latn'
     },
@@ -29,13 +30,79 @@
       names: { imsak: 'Imsak', fajr: 'Fajr', shourouk: 'Sunrise', doher: 'Dhuhr', '3asr': 'Asr', maghreb: 'Maghrib', homra: 'End of twilight', '3asha': 'Isha', midnight: 'Midnight' },
       next: 'Next', now: 'Now', today: 'Today', prev: 'Previous day', nextDay: 'Next day', goToday: 'Back to today',
       chooseCity: 'Choose city', searchPlaceholder: 'Search a city...', myLocation: 'My location', locating: 'Locating...',
+      close: 'Close', language: 'Language', nextPrayerAria: 'Next prayer', listLabel: "Today's times",
       source: 'Times per the office of Sayyid Mohammad Hussein Fadlallah', inWord: 'in', h: 'h', m: 'min',
       gregLocale: 'en-GB-u-nu-latn'
     }
   };
 
   var ICON_CHECK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  var ICON_STAR_SMALL = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#F0D49C" stroke-width="2" aria-hidden="true"><rect x="5" y="5" width="14" height="14"/><rect x="5" y="5" width="14" height="14" transform="rotate(45 12 12)"/></svg>';
+
+  // One stroke path per prayer, following the sun's position through the day.
+  var PRAYER_ICON_PATH = {
+    fajr: 'M3 18h18M6 21h12M9 18a3 3 0 0 1 6 0M12 10.5v2.5M7.2 13.2l1.2 1.2M16.8 13.2l-1.2 1.2',
+    doher: 'M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8',
+    '3asr': 'M6.5 10a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0M10 3v1.8M3 10h1.8M15.2 10H17M5 5l1.3 1.3M15 5l-1.3 1.3M3 20h18',
+    maghreb: 'M3 18h18M6 21h12M7 18a5 5 0 0 1 10 0M12 8.5V2.5M9.5 6L12 8.5L14.5 6M4.5 12.5l1.4 1.4M19.5 12.5l-1.4 1.4',
+    '3asha': 'M12 3a6 6 0 0 0 9 9a9 9 0 1 1-9-9z'
+  };
+
+  // Secondary times shown as a small line under the primary prayer they belong to.
+  var ATTACH = { fajr: ['imsak', 'shourouk'], maghreb: ['homra'], '3asha': ['midnight'] };
+
+  // The city list (data/countries.json) only has English country/city names.
+  // City names (proper nouns) stay as-is in both languages; country names are
+  // translated via Intl.DisplayNames once we know each one's ISO 3166 code.
+  var COUNTRY_ISO = {
+    ALGERIA: 'DZ', ANGOLA: 'AO', ARGENTINA: 'AR', ARUBA: 'AW', AUSTRALIA: 'AU', AUSTRIA: 'AT',
+    BAHAMAS: 'BS', BAHRAIN: 'BH', BANGLADESH: 'BD', BARBADOS: 'BB', BELARUS: 'BY', BELGIUM: 'BE',
+    BENIN: 'BJ', BERMUDA: 'BM', BOLIVIA: 'BO', BOSNIA: 'BA', BOTSWANA: 'BW', BRAZIL: 'BR',
+    BRUNEI: 'BN', BULGARIA: 'BG', BURKINAFASO: 'BF', BURUNDI: 'BI', CAMBODIA: 'KH', CAMEROON: 'CM',
+    CANADA: 'CA', CAPEVERDE: 'CV', CENTRALAFRICA: 'CF', CENTRALAFERICA: 'CF', CHILE: 'CL', CHINA: 'CN',
+    COCOS: 'CC', COLOMBIA: 'CO', COMOROS: 'KM', CONGO: 'CG', CORSICA: 'FR', COSTARICA: 'CR',
+    COTEDIVOIRE: 'CI', CUBA: 'CU', CYPRUS: 'CY', CZECH: 'CZ', DENMARK: 'DK', DJIBOUTI: 'DJ',
+    ECUADOR: 'EC', EGYPT: 'EG', EQUATORIALGUINEA: 'GQ', ESTONIA: 'EE', ETHIOPIA: 'ET', FINLAND: 'FI',
+    FRANCE: 'FR', GABON: 'GA', GERMANY: 'DE', GHANA: 'GH', GREECE: 'GR', GREENLAND: 'GL', GUAM: 'GU',
+    GUATEMALA: 'GT', HAITI: 'HT', HONDURAS: 'HN', HONGKONG: 'HK', HUNGARY: 'HU', ICELAND: 'IS',
+    INDIA: 'IN', INDONESIA: 'ID', IRAN: 'IR', IRAQ: 'IQ', IRELAND: 'IE', ITALY: 'IT', IVORYCOAST: 'CI',
+    JAMAICA: 'JM', JAPAN: 'JP', JORDAN: 'JO', KAZAKHSTAN: 'KZ', KENYA: 'KE', KUWAIT: 'KW', LAOS: 'LA',
+    LATVIA: 'LV', LEBANON: 'LB', LIBERIA: 'LR', LIBYA: 'LY', LITHUANIA: 'LT', LUXEMBOURG: 'LU',
+    MADAGASCAR: 'MG', MALAWI: 'MW', MALAYSIA: 'MY', MALI: 'ML', MALTA: 'MT', MAURITANIA: 'MR',
+    MAURITIUS: 'MU', MEXICO: 'MX', MOROCCO: 'MA', MOZAMBIQUE: 'MZ', MYANMAR: 'MM', NAMIBIA: 'NA',
+    NEPAL: 'NP', NETHERLANDS: 'NL', NEWCALEDONIA: 'NC', NEWZEALAND: 'NZ', NICARAGUA: 'NI', NIGER: 'NE',
+    NIGERIA: 'NG', NORWAY: 'NO', OMAN: 'OM', PAKISTAN: 'PK', PALAU: 'PW', PALESTINE: 'PS', PANAMA: 'PA',
+    PARAGUAY: 'PY', PERU: 'PE', PHILIPPINES: 'PH', POLAND: 'PL', PORTUGAL: 'PT', PUERTORICO: 'PR',
+    QATAR: 'QA', ROMANIA: 'RO', RUSSIA: 'RU', RWANDA: 'RW', SAUDIARABIA: 'SA', SINGAPORE: 'SG',
+    SLOVAKIA: 'SK', SOLOMONISLAND: 'SB', SOLOMONISLANDS: 'SB', SOMALIA: 'SO', SOUTHAFRICA: 'ZA',
+    SOUTHKOREA: 'KR', SPAIN: 'ES', SRILANKA: 'LK', SWEDEN: 'SE', SWITZERLAND: 'CH', SYRIA: 'SY',
+    TAIWAN: 'TW', TANZANIA: 'TZ', THAILAND: 'TH', TUNISIA: 'TN', UGANDA: 'UG', UK: 'GB', UKRAINE: 'UA',
+    URUGUAY: 'UY', USA: 'US', VENEZUELA: 'VE', VIETNAM: 'VN', YEMEN: 'YE', ZAIRE: 'CD', ZAMBIA: 'ZM',
+    ZIMBABWE: 'ZW', SUDAN: 'SD', ERITREA: 'ER', CHAD: 'TD', SENEGAL: 'SN', GAMBIA: 'GM',
+    SIERRALEONE: 'SL', AFGHANISTAN: 'AF', TURKEY: 'TR', AZERBAIJAN: 'AZ', UZBEKISTAN: 'UZ', GUYANA: 'GY',
+    ALBANIA: 'AL', KYRGYZSTAN: 'KG', TAJIKISTAN: 'TJ', TURKMENISTAN: 'TM', SURINAME: 'SR', TOGO: 'TG',
+    MALDIVES: 'MV', GUINEABISSAU: 'GW', GUINEA: 'GN', WALES: 'GB', SCOTLAND: 'GB', GEORGIA: 'GE',
+    DOMINICANREPUBLIC: 'DO', GRENADA: 'GD'
+  };
+  var displayNamesCache = {}; // "iso|lang" -> localized name
+  function normalizeCountry(country) { return String(country || '').toUpperCase().replace(/[^A-Z]/g, ''); }
+  function countryISO(country) {
+    var norm = normalizeCountry(country);
+    if (norm.indexOf('UAE') === 0) return 'AE';
+    return COUNTRY_ISO[norm] || null;
+  }
+  function countryDisplayName(country, lang) {
+    var iso = countryISO(country);
+    if (!iso) return country; // no mapping: fall back to the raw (English) name
+    var cacheKey = iso + '|' + lang;
+    if (displayNamesCache[cacheKey]) return displayNamesCache[cacheKey];
+    try {
+      var name = new Intl.DisplayNames([lang], { type: 'region' }).of(iso);
+      displayNamesCache[cacheKey] = name;
+      return name;
+    } catch (e) {
+      return country;
+    }
+  }
 
   var state = {
     lang: localStorage.getItem('pt_lang') || 'ar',
@@ -46,9 +113,12 @@
   };
   try {
     var savedCity = localStorage.getItem('pt_city');
-    if (savedCity) state.city = JSON.parse(savedCity);
+    if (savedCity) {
+      var parsedCity = JSON.parse(savedCity);
+      if (parsedCity && (parsedCity.type === 'geo' || parsedCity.city)) state.city = parsedCity;
+    }
   } catch (e) { /* ignore */ }
-  if (!state.city) state.city = { type: 'id', id: 597, label: 'LEBANON Beirut' };
+  if (!state.city) state.city = { type: 'id', id: 597, city: 'Beirut', country: 'LEBANON' };
 
   var cache = {}; // key -> { promise, data, error }
 
@@ -164,86 +234,106 @@
     return h + ':' + pad(m) + ':' + pad(s);
   }
 
+  // Indices of the 5 obligatory prayers within ORDER/today.items.
+  var PRIMARY_IDX = ORDER.map(function (o, k) { return o.primary ? k : -1; }).filter(function (k) { return k !== -1; });
+  var FIRST_IDX = PRIMARY_IDX[0]; // fajr
+  var LAST_IDX = PRIMARY_IDX[PRIMARY_IDX.length - 1]; // 3asha
+
   function compute() {
     var T = I18N[state.lang];
     var today = getCached(state.viewDate);
     if (!today) return null;
 
     var isToday = sameDay(state.viewDate, new Date());
-    var curIdx = -1, nextIdx = -1, curMin = null, nextMin = null, fromText = '', toText = '';
+    var curIdx = -1, nextIdx = -1, curMin = null, nextMin = null, fromText = '', toText = '', nextName = '—';
 
     if (isToday) {
       var now = nowMinutes();
-      today.items.forEach(function (it, k) { if (it.minutes !== null && it.minutes <= now) curIdx = k; });
+      var cur = -1;
+      PRIMARY_IDX.forEach(function (k) { if (today.items[k].minutes !== null && today.items[k].minutes <= now) cur = k; });
 
-      if (curIdx === -1) {
-        // Before Imsak: "current" is yesterday's Midnight (not a cell in today's grid).
-        nextIdx = 0;
-        nextMin = today.items[0].minutes;
+      if (cur === -1) {
+        // Before Fajr: "current" is yesterday's Isha (not a row in today's list).
+        nextIdx = FIRST_IDX;
+        nextMin = today.items[FIRST_IDX].minutes;
+        nextName = T.names[ORDER[FIRST_IDX].key];
         var prev = getCached(addDays(state.viewDate, -1));
-        if (prev && prev.items[8].minutes !== null) {
-          curMin = prev.items[8].minutes - 1440;
-          fromText = T.names.midnight + ' ' + prev.items[8].time;
+        if (prev && prev.items[LAST_IDX].minutes !== null) {
+          curMin = prev.items[LAST_IDX].minutes - 1440;
+          fromText = T.names[ORDER[LAST_IDX].key] + ' ' + prev.items[LAST_IDX].time;
         }
-        toText = T.names[ORDER[0].key] + ' ' + today.items[0].time;
-      } else if (curIdx === 8) {
-        // After Midnight: "next" is tomorrow's Imsak (not a cell in today's grid).
-        curMin = today.items[8].minutes;
-        fromText = T.names.midnight + ' ' + today.items[8].time;
+        toText = nextName + ' ' + today.items[FIRST_IDX].time;
+      } else if (cur === LAST_IDX) {
+        // After Isha: "next" is tomorrow's Fajr (not a row in today's list).
+        curIdx = LAST_IDX;
+        curMin = today.items[LAST_IDX].minutes;
+        fromText = T.names[ORDER[LAST_IDX].key] + ' ' + today.items[LAST_IDX].time;
         var next = getCached(addDays(state.viewDate, 1));
-        if (next && next.items[0].minutes !== null) {
-          nextMin = next.items[0].minutes + 1440;
-          toText = T.names[ORDER[0].key] + ' ' + next.items[0].time;
+        if (next && next.items[FIRST_IDX].minutes !== null) {
+          nextMin = next.items[FIRST_IDX].minutes + 1440;
+          nextName = T.names[ORDER[FIRST_IDX].key];
+          toText = nextName + ' ' + next.items[FIRST_IDX].time;
         }
       } else {
-        nextIdx = curIdx + 1;
+        curIdx = cur;
+        nextIdx = PRIMARY_IDX[PRIMARY_IDX.indexOf(cur) + 1];
         curMin = today.items[curIdx].minutes;
         nextMin = today.items[nextIdx].minutes;
+        nextName = T.names[ORDER[nextIdx].key];
         fromText = T.names[ORDER[curIdx].key] + ' ' + today.items[curIdx].time;
-        toText = T.names[ORDER[nextIdx].key] + ' ' + today.items[nextIdx].time;
+        toText = nextName + ' ' + today.items[nextIdx].time;
       }
     }
 
     var hasTarget = isToday && curMin !== null && nextMin !== null;
     var progress = hasTarget ? Math.min(1, Math.max(0, (nowMinutes() - curMin) / Math.max(1, nextMin - curMin))) : 0;
     var remain = hasTarget ? nextMin - nowMinutes() : null;
+    var inShort = '';
+    if (hasTarget) {
+      var rm = Math.ceil(remain);
+      inShort = T.inWord + ' ' + (rm >= 60 ? Math.floor(rm / 60) + T.h + ' ' + (rm % 60) + T.m : rm + ' ' + T.m);
+    }
 
-    var cells = today.items.map(function (it, k) {
+    var cells = PRIMARY_IDX.map(function (k) {
+      var it = today.items[k];
+      var sub = (ATTACH[it.key] || []).map(function (subKey) {
+        var j = ORDER.map(function (o) { return o.key; }).indexOf(subKey);
+        return T.names[subKey] + ' ' + (today.items[j].time || '—');
+      }).join(' · ');
       return {
         key: it.key,
         label: T.names[it.key],
         time: it.time || '—',
-        primary: it.primary,
+        sub: sub,
         current: isToday && k === curIdx,
         next: isToday && k === nextIdx
       };
     });
 
-    var nextName = nextIdx !== -1 ? T.names[ORDER[nextIdx].key] : (curIdx === 8 ? T.names.imsak : '—');
-
     return {
       T: T, cells: cells, hijri: today.hijriLabel, isToday: isToday,
       hasTarget: hasTarget, countdown: hasTarget ? fmtCountdown(remain) : '--:--:--',
       progressPct: (progress * 100).toFixed(1) + '%',
-      nextName: nextName, fromText: fromText, toText: toText
+      nextName: nextName, fromText: fromText, toText: toText, inShort: inShort
     };
   }
 
   // ---- DOM refs ----
   var el = {};
   function cacheEls() {
-    ['cityChip', 'cityLabel', 'locateBtn', 'langEn', 'langAr',
+    ['cityChip', 'cityLabel', 'locateBtn', 'langEn', 'langAr', 'langGroup',
       'prevDay', 'nextDay', 'todayBtn', 'gregDate', 'hijriDate', 'todayPill',
       'hero', 'nextLead', 'nextName', 'count', 'fill', 'fromText', 'toText',
       'grid', 'sourceLine',
-      'sheet', 'sheetBackdrop', 'sheetTitle', 'citySearch', 'cityOptList'].forEach(function (id) {
+      'sheet', 'sheetBackdrop', 'sheetPanel', 'sheetTitle', 'citySearch', 'cityOptList'].forEach(function (id) {
       el[id] = document.getElementById(id);
     });
   }
 
   function cityDisplayLabel() {
     var T = I18N[state.lang];
-    return state.city.type === 'geo' ? T.myLocation : state.city.label;
+    if (state.city.type === 'geo') return T.myLocation;
+    return state.city.city + ' · ' + countryDisplayName(state.city.country, state.lang);
   }
 
   function renderMain() {
@@ -254,9 +344,16 @@
     document.title = ar ? 'مواقيت الصلاة' : 'Prayer Times';
 
     el.cityLabel.textContent = cityDisplayLabel();
+    el.cityChip.setAttribute('aria-label', T.chooseCity);
+    el.locateBtn.setAttribute('aria-label', T.myLocation);
+    el.langGroup.setAttribute('aria-label', T.language);
     el.langEn.setAttribute('aria-pressed', String(!ar));
     el.langAr.setAttribute('aria-pressed', String(ar));
     el.sheetTitle.textContent = T.chooseCity;
+    el.sheetPanel.setAttribute('aria-label', T.chooseCity);
+    el.sheetBackdrop.setAttribute('aria-label', T.close);
+    el.hero.setAttribute('aria-label', T.nextPrayerAria);
+    el.grid.setAttribute('aria-label', T.listLabel);
     el.citySearch.placeholder = T.searchPlaceholder;
     el.sourceLine.textContent = T.source;
 
@@ -294,13 +391,15 @@
 
     var html = '';
     v.cells.forEach(function (c) {
-      var cls = 'cell ' + (c.primary ? 'primary' : 'secondary') + (c.current ? ' current' : '') + (c.next ? ' next' : '');
+      var cls = 'cell' + (c.current ? ' current' : '') + (c.next ? ' next' : '');
+      var status = c.current ? T.now : (c.next ? v.inShort : '');
       html += '<li class="' + cls + '"' + (c.current ? ' aria-current="time"' : '') + '>' +
-        '<span class="top"><span class="label">' + c.label + '</span>' + (c.current ? ICON_STAR_SMALL : '') + '</span>' +
-        '<span style="display:flex;flex-direction:column;gap:4px">' +
+        '<svg class="ico" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + PRAYER_ICON_PATH[c.key] + '"/></svg>' +
+        '<span class="names"><span class="label">' + c.label + '</span>' + (c.sub ? '<span class="sub">' + c.sub + '</span>' : '') + '</span>' +
+        (status ? '<span class="status">' + status + '</span>' : '') +
+        '<span class="spacer"></span>' +
         '<span class="time num" dir="ltr">' + c.time + '</span>' +
-        '<span class="status">' + (c.current ? T.now : (c.next ? T.next : '')) + '</span>' +
-        '</span></li>';
+        '</li>';
     });
     el.grid.innerHTML = html;
   }
@@ -314,6 +413,8 @@
     });
   }
 
+  function escAttr(s) { return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;'); }
+
   function renderCityOptions(query) {
     var list = state.countries || [];
     var q = (query || '').trim().toLowerCase();
@@ -322,8 +423,8 @@
     var html = '';
     filtered.forEach(function (c) {
       var selected = state.city.type === 'id' && state.city.id === c.id;
-      html += '<button class="opt" data-act="selectCity" data-id="' + c.id + '" data-label="' + c.label.replace(/"/g, '&quot;') + '" aria-pressed="' + selected + '">' +
-        '<span>' + c.city + ' <span class="ci-country">' + c.country + '</span></span>' +
+      html += '<button class="opt" data-act="selectCity" data-id="' + c.id + '" data-city="' + escAttr(c.city) + '" data-country="' + escAttr(c.country) + '" aria-pressed="' + selected + '">' +
+        '<span>' + c.city + ' <span class="ci-country">' + countryDisplayName(c.country, state.lang) + '</span></span>' +
         (selected ? ICON_CHECK : '') + '</button>';
     });
     el.cityOptList.innerHTML = html || '<div class="loading">—</div>';
@@ -341,8 +442,8 @@
     el.sheet.classList.remove('open');
   }
 
-  function selectCity(id, label) {
-    state.city = { type: 'id', id: id, label: label };
+  function selectCity(id, city, country) {
+    state.city = { type: 'id', id: id, city: city, country: country };
     localStorage.setItem('pt_city', JSON.stringify(state.city));
     closeSheet();
     renderMain();
@@ -372,7 +473,7 @@
     el.cityOptList.addEventListener('click', function (e) {
       var b = e.target.closest('[data-act="selectCity"]');
       if (!b) return;
-      selectCity(parseInt(b.getAttribute('data-id'), 10), b.getAttribute('data-label'));
+      selectCity(parseInt(b.getAttribute('data-id'), 10), b.getAttribute('data-city'), b.getAttribute('data-country'));
     });
 
     el.langEn.addEventListener('click', function () { setLang('en'); });
