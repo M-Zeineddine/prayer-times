@@ -22,6 +22,7 @@
       names: { imsak: 'الإمساك', fajr: 'الفجر', shourouk: 'الشروق', doher: 'الظهر', '3asr': 'العصر', maghreb: 'المغرب', homra: 'غياب الشفق', '3asha': 'العشاء', midnight: 'منتصف الليل' },
       next: 'التالي', now: 'الآن', today: 'اليوم', prev: 'اليوم السابق', nextDay: 'اليوم التالي', goToday: 'العودة إلى اليوم',
       chooseCity: 'اختر المدينة', searchPlaceholder: 'ابحث عن مدينة...', myLocation: 'موقعي الحالي', locating: 'جارِ تحديد الموقع...',
+      locationDenied: 'تم رفض إذن الموقع. فعّله من إعدادات الخصوصية', locationUnavailable: 'تعذر تحديد الموقع، حاول مرة أخرى', locationTimeout: 'استغرق تحديد الموقع وقتاً طويلاً، حاول مرة أخرى', locationUnsupported: 'الموقع غير مدعوم على هذا الجهاز',
       close: 'إغلاق', language: 'اللغة', nextPrayerAria: 'الصلاة التالية', listLabel: 'مواقيت اليوم',
       source: 'المواقيت بحسب مكتب سماحة السيد محمد حسين فضل الله', inWord: 'بعد', h: 'س', m: 'د',
       gregLocale: 'ar-LB-u-nu-latn'
@@ -30,6 +31,7 @@
       names: { imsak: 'Imsak', fajr: 'Fajr', shourouk: 'Sunrise', doher: 'Dhuhr', '3asr': 'Asr', maghreb: 'Maghrib', homra: 'End of twilight', '3asha': 'Isha', midnight: 'Midnight' },
       next: 'Next', now: 'Now', today: 'Today', prev: 'Previous day', nextDay: 'Next day', goToday: 'Back to today',
       chooseCity: 'Choose city', searchPlaceholder: 'Search a city...', myLocation: 'My location', locating: 'Locating...',
+      locationDenied: 'Location permission denied. Enable it in Privacy settings', locationUnavailable: 'Could not determine location, try again', locationTimeout: 'Locating took too long, try again', locationUnsupported: 'Location is not supported on this device',
       close: 'Close', language: 'Language', nextPrayerAria: 'Next prayer', listLabel: "Today's times",
       source: 'Times per the office of Sayyid Mohammad Hussein Fadlallah', inWord: 'in', h: 'h', m: 'min',
       gregLocale: 'en-GB-u-nu-latn'
@@ -450,18 +452,26 @@
     loadAroundDate(state.viewDate).promise.then(renderMain);
   }
 
+  function showLocateError(msg) {
+    el.cityLabel.textContent = msg;
+    setTimeout(renderMain, 3000); // revert to the normal city label after a moment
+  }
+
   function useGeolocation() {
-    if (!navigator.geolocation) return;
     var T = I18N[state.lang];
+    if (!navigator.geolocation) { showLocateError(T.locationUnsupported); return; }
     el.cityLabel.textContent = T.locating;
     navigator.geolocation.getCurrentPosition(function (pos) {
       state.city = { type: 'geo', lat: pos.coords.latitude, lon: pos.coords.longitude };
       localStorage.setItem('pt_city', JSON.stringify(state.city));
       renderMain();
       loadAroundDate(state.viewDate).promise.then(renderMain);
-    }, function () {
-      renderMain();
-    }, { timeout: 8000 });
+    }, function (err) {
+      if (window.console) console.warn('geolocation error', err);
+      if (err.code === err.PERMISSION_DENIED) showLocateError(T.locationDenied);
+      else if (err.code === err.TIMEOUT) showLocateError(T.locationTimeout);
+      else showLocateError(T.locationUnavailable);
+    }, { timeout: 8000, maximumAge: 60000 });
   }
 
   // ---- Events ----
