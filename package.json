@@ -5,6 +5,16 @@
   "description": "Prayer times PWA based on Sayyid Mohammad Hussein Fadlallah's office (fadlullah.org.lb)",
   "scripts": {
     "start": "npx --yes serve -l 8787 .",
-    "icons": "node scripts/make-icons.js"
+    "icons": "node scripts/make-icons.js",
+    "build:www": "node scripts/build-www.js",
+    "cap:sync": "npm run build:www && npx cap sync"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0"
   }
 }
