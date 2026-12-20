@@ -505,7 +505,13 @@
     renderMain();
   }
 
+  function applyThemeFromUrl() {
+    var theme = new URLSearchParams(location.search).get('theme');
+    document.documentElement.classList.toggle('theme-green', theme === 'green');
+  }
+
   function init() {
+    applyThemeFromUrl();
     cacheEls();
     bindEvents();
     loadAroundDate(state.viewDate);

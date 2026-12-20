@@ -13,6 +13,11 @@
   --font-latin: 'IBM Plex Sans', system-ui, sans-serif;
   --font-arabic: 'IBM Plex Sans Arabic', 'IBM Plex Sans', system-ui, sans-serif;
 }
+/* Preview-only: ?theme=green appends this class to <html>. Default stays blue. */
+html.theme-green {
+  --accent: #1F5A45;
+  --on-accent-muted: #D3E6DC;
+}
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
 body { font-family: var(--font-latin); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
