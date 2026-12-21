@@ -10,7 +10,7 @@ workflows:
         distribution_type: app_store
         bundle_identifier: com.mzeineddine.prayertimes
       vars:
-        XCODE_WORKSPACE: "ios/App/App.xcworkspace"
+        XCODE_PROJECT: "ios/App/App.xcodeproj"
         XCODE_SCHEME: "App"
         BUNDLE_ID: "com.mzeineddine.prayertimes"
       node: 24
@@ -27,9 +27,6 @@ workflows:
         script: npm run build:www
       - name: Sync Capacitor iOS
         script: npx cap sync ios
-      - name: Install CocoaPods dependencies
-        script: |
-          cd ios/App && pod install
       - name: Set up code signing
         script: |
           keychain initialize
@@ -41,7 +38,7 @@ workflows:
       - name: Build ipa for distribution
         script: |
           xcode-project build-ipa \
-            --workspace "$XCODE_WORKSPACE" \
+            --project "$XCODE_PROJECT" \
             --scheme "$XCODE_SCHEME"
     artifacts:
       - build/ios/ipa/*.ipa
